@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <!-- Mencegah zoom otomatis dan memastikan kecocokan layar ponsel secara mutlak -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chapter 19: A Journey of Us</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;600;700&family=Cormorant+Garamond:ital,wght=0,600;1,600&display=swap');
+        
+        :root {
+            --bg-soft: #fbf7f4;       /* Cream hangat sangat lembut */
+            --accent-soft: #f4e5e4;   /* Dusty rose pastel */
+            --text-main: #5a4f4d;     /* Cokelat susu hangat */
+            --text-muted: #8c7e7c;    /* Cokelat pudar untuk teks sekunder */
+            --primary-pastel: #dfb1b1; /* Pink pastel hangat untuk tombol */
+            --primary-hover: #cf9b9b;  /* Pink pastel sedikit lebih gelap untuk hover */
+        }
+
+        @keyframes floatOrb1 {
+            0%, 100% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(40px, -60px) scale(1.15); }
+        }
+        @keyframes floatOrb2 {
+            0%, 100% { transform: translate(0px, 0px) scale(1.1); }
+            50% { transform: translate(-50px, 50px) scale(0.9); }
+        }
+
+        .animate-orb-1 {
+            animation: floatOrb1 16s ease-in-out infinite;
+        }
+        .animate-orb-2 {
+            animation: floatOrb2 20s ease-in-out infinite;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-soft);
+            color: var(--text-main);
+            overflow: hidden; /* Menghilangkan scroll utama halaman agar presisi di layar */
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+            height: 100dvh;
+            width: 100vw;
+        }
+
+        .font-serif {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        /* Slide Styles */
+        .slide {
+            display: none;
+            opacity: 0;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .slide.active {
+            display: flex;
+            animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Container chart adaptif ponsel pintar */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            height: 160px; /* Dipersempit agar sangat presisi di layar HP */
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 200px;
+            }
+        }
+
+        /* Glass Panel Container sebagai jangkar presisi di tengah layar */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 16px 40px -10px rgba(90, 79, 77, 0.12);
+        }
+
+        .polaroid {
+            background: white;
+            padding: 8px 8px 24px 8px;
+            box-shadow: 0 8px 20px rgba(90, 79, 77, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .btn-next {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.1em;
+            background-color: var(--primary-pastel);
+            color: white;
+            min-height: 44px;
+        }
+
+        .btn-next:hover, .btn-next:active {
+            letter-spacing: 0.12em;
+            background-color: var(--primary-hover);
+        }
+
+        #effect-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .letter-card {
+            background: white;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+            border: 1px solid var(--accent-soft);
+            cursor: pointer;
+            min-height: 75px;
+        }
+
+        .letter-card:active {
+            transform: scale(0.97);
+        }
+
+        .letter-card.active-card {
+            border-color: var(--primary-pastel);
+            background-color: #fff9f9;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .shake-animation {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .pin-input {
+            transition: all 0.2s ease-in-out;
+            font-size: 18px;
+        }
+        .pin-input:focus {
+            transform: scale(1.04);
+            border-color: var(--primary-hover);
+            box-shadow: 0 0 8px rgba(223, 177, 177, 0.3);
+        }
+
+        /* Area Scroll Khusus agar tinggi slide tetap konsisten */
+        .custom-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary-pastel) transparent;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: var(--primary-pastel);
+            border-radius: 9px;
+        }
+    </style>
+</head>
+<body class="antialiased flex items-center justify-center">
+
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute w-80 h-80 rounded-full bg-[#f3d3d3] opacity-40 blur-[90px] top-[-10%] left-[-10%] animate-orb-1"></div>
+        <div class="absolute w-96 h-96 rounded-full bg-[#ebd1cd] opacity-50 blur-[110px] bottom-[-10%] right-[-10%] animate-orb-2"></div>
+    </div>
+
+    <!-- Kanvas Utama Efek Berguguran dan Klik Interaktif -->
+    <canvas id="effect-canvas"></canvas>
+
+    <!-- Kontainer Pembungkus Utama (Memastikan posisi melayang sempurna di tengah layar HP) -->
+    <main class="relative z-10 w-full max-w-md px-4 h-full flex items-center justify-center">
+        
+        <div class="glass-card w-full rounded-[28px] p-5 md:p-7 flex flex-col justify-between h-[520px] md:h-[560px] relative overflow-hidden">
+            
+            <!-- Ornamen Bingkai Sudut Mewah -->
+            <div class="absolute top-3 left-3 w-4 h-4 border-t border-l border-[--primary-pastel]/60 rounded-tl-lg pointer-events-none"></div>
+            <div class="absolute top-3 right-3 w-4 h-4 border-t border-r border-[--primary-pastel]/60 rounded-tr-lg pointer-events-none"></div>
+            <div class="absolute bottom-3 left-3 w-4 h-4 border-b border-l border-[--primary-pastel]/60 rounded-bl-lg pointer-events-none"></div>
+            <div class="absolute bottom-3 right-3 w-4 h-4 border-b border-r border-[--primary-pastel]/60 rounded-br-lg pointer-events-none"></div>
+            
+            <!-- Bintang-bintang dekoratif di atas -->
+            <span class="absolute top-4 left-1/2 -translate-x-1/2 text-[9px] opacity-40 text-[--primary-pastel] tracking-[0.4em] pointer-events-none select-none">✦ ✦ ✦</span>
+            
+            <!-- Area Khusus Slide -->
+            <div id="slides-container" class="flex-grow flex flex-col justify-center overflow-hidden">
+
+                <!-- SLIDE 1: GERBANG UTAMA PASSCODE -->
+                <section id="slide-1" class="slide active">
+                    <span class="text-3xl mb-3 animate-bounce">🔒</span>
+                    <p class="text-[9px] uppercase tracking-[0.2em] mb-1.5 opacity-70 text-[--text-muted]">Halaman Ini Dikunci</p>
+                    <h2 class="text-xl md:text-2xl font-serif italic mb-4 text-[--text-main]">Masukkan Kode Rahasia</h2>
+                    
+                    <!-- Form PIN dengan ukuran pas -->
+                    <div class="flex justify-center gap-2 mb-4" id="pin-wrapper">
+                        <input type="password" maxlength="1" pattern="[0-9]*" inputmode="numeric" class="pin-input w-10 h-11 text-center font-semibold rounded-xl border border-[--accent-soft] bg-white text-[--text-main] focus:outline-none" autofocus>
+                        <input type="password" maxlength="1" pattern="[0-9]*" inputmode="numeric" class="pin-input w-10 h-11 text-center font-semibold rounded-xl border border-[--accent-soft] bg-white text-[--text-main] focus:outline-none">
+                        <input type="password" maxlength="1" pattern="[0-9]*" inputmode="numeric" class="pin-input w-10 h-11 text-center font-semibold rounded-xl border border-[--accent-soft] bg-white text-[--text-main] focus:outline-none">
+                        <input type="password" maxlength="1" pattern="[0-9]*" inputmode="numeric" class="pin-input w-10 h-11 text-center font-semibold rounded-xl border border-[--accent-soft] bg-white text-[--text-main] focus:outline-none">
+                    </div>
+
+                    <p id="lock-error" class="text-[11px] text-rose-400 font-medium h-4 mb-2 opacity-0 transition-opacity duration-300">Sandi salah, coba ingat tanggal spesial kita! 🥺</p>
+                    <p class="text-[9px] text-[--text-muted] tracking-wide text-center leading-relaxed opacity-80 px-4">Petunjuk: 4 digit tanggal ulang tahun kesayanganmu (Format: DDMM)</p>
+                </section>
+
+                <!-- SLIDE 2: INTRO -->
+                <section id="slide-2" class="slide">
+                    <p class="text-[9px] uppercase tracking-[0.2em] mb-3 opacity-70 text-[--text-muted]">Sebuah Catatan Kecil</p>
+                    <h1 class="text-3xl md:text-4xl font-serif italic mb-4 text-[--text-main]">Halo, Kamu.</h1>
+                    <p class="text-xs md:text-sm max-w-xs leading-relaxed opacity-90 text-[--text-muted] px-2 text-center">
+                        Hari ini bukan sekadar pergantian angka. Ini adalah tentang 19 tahun perjalanan luar biasa yang membentukmu menjadi sosok yang paling aku kagumi.
+                    </p>
+                </section>
+
+                <!-- SLIDE 3: LIFE IN NUMBERS -->
+                <section id="slide-3" class="slide">
+                    <h2 class="text-xl md:text-2xl font-serif italic mb-4 text-[--text-main]">19 Tahun dalam Angka</h2>
+                    <div class="chart-container mb-4">
+                        <canvas id="milestoneChart"></canvas>
+                    </div>
+                    <p class="text-[10px] opacity-90 text-[--text-muted] max-w-xs px-2 leading-relaxed text-center">
+                        Lahir 27 Juni 2007. Kamu sudah melewati lebih dari 6.900 hari yang luar biasa. Setiap detiknya membentuk siapa kamu hari ini.
+                    </p>
+                </section>
+
+                <!-- SLIDE 4: THE CORE TRAITS + PHOTO -->
+                <section id="slide-4" class="slide">
+                    <div class="flex flex-col items-center w-full gap-3">
+                        <!-- Foto Berdua (Skala Dioptimasi agar tidak turun) -->
+                        <div class="polaroid w-32 transform rotate-[-1deg]">
+                            <img id="fotoSlide4" src="https://i.imgur.com/NoIA6Jz.jpeg" onerror="handleImageError(this)" alt="Foto Kita" class="w-full h-28 object-cover rounded-sm">
+                            <p class="text-center font-serif italic text-[8px] mt-1 text-[--text-muted]">Momen seru kita ✨</p>
+                        </div>
+                        <!-- Deskripsi Karakter Ringkas -->
+                        <div class="w-full text-center">
+                            <h3 class="font-serif text-lg italic mb-2 text-[--text-main]">Kenapa Kamu?</h3>
+                            <div class="space-y-2 max-w-xs mx-auto">
+                                <div class="pb-2 border-b border-[--accent-soft]/60">
+                                    <span class="text-[8px] font-bold uppercase tracking-widest block text-[--text-main]">01. Ketulusan & Keceriaan</span>
+                                    <p class="text-[10px] text-[--text-muted] leading-relaxed">Caramu tertawa, bercanda, dan melihat dunia selalu membuatku ceria.</p>
+                                </div>
+                                <div class="pb-1">
+                                    <span class="text-[8px] font-bold uppercase tracking-widest block text-[--text-main]">02. Kesabaran</span>
+                                    <p class="text-[10px] text-[--text-muted] leading-relaxed">Terima kasih sudah menjadi sandaran terhebat di duniaku.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SLIDE 5: MESSAGE LAB -->
+                <section id="slide-5" class="slide">
+                    <h2 class="text-lg md:text-xl font-serif italic mb-3 text-[--text-main]">Pilih Mood Ucapanmu</h2>
+                    <div class="flex justify-center gap-2 mb-3">
+                        <button onclick="setMood('senang', this)" class="px-3 py-1.5 text-[10px] font-semibold border border-[--primary-pastel] text-[--text-main] rounded-full hover:bg-[--accent-soft] active:bg-[--accent-soft] transition-all bg-white shadow-sm">😊 Senang</button>
+                        <button onclick="setMood('sedih', this)" class="px-3 py-1.5 text-[10px] font-semibold border border-[--primary-pastel] text-[--text-main] rounded-full hover:bg-[--accent-soft] active:bg-[--accent-soft] transition-all bg-white shadow-sm">🥺 Sedih</button>
+                        <button onclick="setMood('marah', this)" class="px-3 py-1.5 text-[10px] font-semibold border border-[--primary-pastel] text-[--text-main] rounded-full hover:bg-[--accent-soft] active:bg-[--accent-soft] transition-all bg-white shadow-sm">😤 Marah</button>
+                    </div>
+                    <!-- Box teks diperbesar tingginya (h-40) agar pesan tidak terpotong -->
+                    <div class="p-4 w-full bg-white rounded-xl border border-[--accent-soft] italic font-serif text-[11px] leading-relaxed max-w-xs mx-auto text-[--text-main] h-40 overflow-y-auto custom-scroll flex items-center justify-center text-center" id="dynamicMessage">
+                        "Pilih salah satu mood di atas untuk merangkai kata..."
+                    </div>
+                </section>
+
+                <!-- SLIDE 6: THE LITTLE MOMENTS (INTERACTIVE POPUP WITH LOCK) -->
+                <section id="slide-6" class="slide relative">
+                    <h2 class="text-xl font-serif italic mb-2 text-[--text-main]">Momen-momen Kecil</h2>
+                    <p class="text-[9px] opacity-75 mb-3 text-[--text-muted] text-center">Ketuk semua momen di bawah untuk membuka memori kita! ✨</p>
+                    
+                    <div class="flex flex-col items-center gap-3 w-full">
+                        <!-- Grid Momen Mini (Clickable & Responsive) -->
+                        <div class="grid grid-cols-2 gap-3 w-full max-w-xs px-1">
+                            <div onclick="openMoment('jalan')" id="moment-jalan" class="p-3 bg-white hover:bg-[#fff9f9] active:scale-95 transition-all rounded-xl flex flex-col items-center border border-[--accent-soft] cursor-pointer shadow-sm relative overflow-hidden">
+                                <span class="text-2xl">🛍️</span>
+                                <span class="text-[9px] uppercase font-bold tracking-wider text-[--text-main] mt-1.5">Jalan Bareng</span>
+                                <span id="badge-jalan" class="hidden absolute top-1 right-1 text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-200 px-1.5 py-0.5 rounded-md font-sans">✔ Dibuka</span>
+                            </div>
+                            <div onclick="openMoment('selfie')" id="moment-selfie" class="p-3 bg-white hover:bg-[#fff9f9] active:scale-95 transition-all rounded-xl flex flex-col items-center border border-[--accent-soft] cursor-pointer shadow-sm relative overflow-hidden">
+                                <span class="text-2xl">📸</span>
+                                <span class="text-[9px] uppercase font-bold tracking-wider text-[--text-main] mt-1.5">Mirror Selfie</span>
+                                <span id="badge-selfie" class="hidden absolute top-1 right-1 text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-200 px-1.5 py-0.5 rounded-md font-sans">✔ Dibuka</span>
+                            </div>
+                        </div>
+                        
+                        <p class="text-[10px] text-[--text-muted] italic mt-2 text-center px-4 leading-relaxed">
+                            "Setiap sudut memori sederhana kita selalu menyimpan tawa terbaik..."
+                        </p>
+                    </div>
+
+                    <!-- Custom Pop-up Modal Internal Slide -->
+                    <div id="momentModal" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm rounded-[28px] p-4 flex flex-col justify-center items-center z-30 opacity-0 scale-95 pointer-events-none transition-all duration-300">
+                        <button onclick="closeMoment()" class="absolute top-3 right-4 text-xl font-bold text-[--text-muted] hover:text-[--text-main]">&times;</button>
+                        
+                        <!-- Polaroid Frame in Modal dengan id gambar dinamis aman -->
+                        <div class="polaroid w-32 mb-2 transform rotate-[-1deg] flex-shrink-0 relative overflow-hidden min-h-[110px]">
+                            <img id="momentModalImg" src="" onerror="handleImageError(this)" alt="Foto Memori" class="w-full h-24 object-cover rounded-sm">
+                            <div id="momentModalFallback" class="hidden w-full h-24 bg-[#f5e6e8]/70 border border-dashed border-[#dfb1b1] rounded-sm flex flex-col items-center justify-center p-2 text-center">
+                                <span id="fallbackEmoji" class="text-xl animate-pulse">💖</span>
+                                <p class="text-[8px] font-serif italic text-[#c07a7a] font-medium leading-none mt-1">Foto Memori ✨</p>
+                            </div>
+                        </div>
+                        
+                        <h3 id="momentModalTitle" class="font-serif italic text-xs font-bold text-[--text-main] mb-1">Judul Momen</h3>
+                        <p id="momentModalBody" class="font-serif italic text-[10px] leading-relaxed text-[--text-muted] px-3 text-center max-w-xs overflow-y-auto max-h-24 custom-scroll"></p>
+                        
+                        <button onclick="closeMoment()" class="mt-3 px-4 py-1 text-[9px] uppercase tracking-wider font-semibold border border-[--primary-pastel] text-[--text-main] rounded-full hover:bg-[--accent-soft] active:bg-[--accent-soft] transition-all bg-white shadow-sm">Tutup</button>
+                    </div>
+                </section>
+
+                <!-- SLIDE 7: OUR TRAJECTORY -->
+                <section id="slide-7" class="slide">
+                    <h2 class="text-lg md:text-xl font-serif italic mb-2 text-[--text-main]">Fokus Tahun Ke-19</h2>
+                    <div class="chart-container mb-2">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                    <p class="text-[9px] opacity-80 text-[--text-muted] px-4 leading-relaxed text-center">Visualisasi arah dan prioritas hubungan kita di tahun ini.</p>
+                </section>
+
+                <!-- SLIDE 8: SECRET LETTERS (Sistem Pop-Up Lembut Internal) -->
+                <section id="slide-8" class="slide">
+                    <h2 class="text-lg font-serif italic mb-1 text-[--text-main]">Lembaran Surat Kecil</h2>
+                    <p class="text-[9px] opacity-75 mb-3 text-[--text-muted] text-center">Klik amplop di bawah ini untuk membacanya ya!</p>
+                    
+                    <div class="grid grid-cols-3 gap-2 w-full max-w-xs px-1 mb-2">
+                        <!-- Surat 1 -->
+                        <div onclick="openLetter(1)" id="letter-1" class="letter-card p-2 rounded-xl text-left flex flex-col justify-between">
+                            <span class="text-base">✉️</span>
+                            <span class="text-[8px] uppercase tracking-wider font-semibold text-rose-700">Surat 01</span>
+                        </div>
+                        <!-- Surat 2 -->
+                        <div onclick="openLetter(2)" id="letter-2" class="letter-card p-2 rounded-xl text-left flex flex-col justify-between">
+                            <span class="text-base">✨</span>
+                            <span class="text-[8px] uppercase tracking-wider font-semibold text-amber-700">Surat 02</span>
+                        </div>
+                        <!-- Surat 3 -->
+                        <div onclick="openLetter(3)" id="letter-3" class="letter-card p-2 rounded-xl text-left flex flex-col justify-between">
+                            <span class="text-base">🌱</span>
+                            <span class="text-[8px] uppercase tracking-wider font-semibold text-teal-700">Surat 03</span>
+                        </div>
+                    </div>
+
+                    <!-- Tampilan detail isi surat yang sangat presisi di dalam kartu -->
+                    <div id="letterDisplay" class="hidden w-full max-w-xs p-2.5 bg-white rounded-xl border border-[--accent-soft] shadow-sm text-left h-24 overflow-y-auto custom-scroll">
+                        <h4 id="letterDisplayTitle" class="font-serif italic text-[10px] font-bold text-[--text-main] mb-1">Judul</h4>
+                        <p id="letterDisplayBody" class="font-serif italic text-[9px] leading-relaxed text-[--text-main]"></p>
+                    </div>
+                </section>
+
+                <!-- SLIDE 9: THE FINAL NOTE + MAIN PHOTO (Presisi Mutlak dengan Scroll Box) -->
+                <section id="slide-9" class="slide">
+                    <div class="flex flex-col items-center w-full h-full justify-center overflow-hidden">
+                        <!-- Polaroid Mini -->
+                        <div class="polaroid w-28 mb-3 transform rotate-[0.5deg] flex-shrink-0">
+                            <img id="fotoSlide9" src="https://i.imgur.com/x4m47Oz.jpeg" onerror="handleImageError(this)" alt="Foto Favorit" class="w-full h-24 object-cover rounded-sm">
+                        </div>
+                        
+                        <h2 class="text-lg md:text-xl font-serif italic mb-1 text-[--text-main] flex-shrink-0">Selamat Ulang Tahun, Cantik.</h2>
+                        <p class="text-[9px] text-[--text-muted] italic mb-2 animate-pulse">scroll dan baca perlahan ya, cantik... 💌</p>
+                        
+                        <!-- Box Scrollable untuk Ucapan Panjang (Menjaga agar elemen navigasi tidak turun!) -->
+                        <div class="text-[10px] md:text-xs leading-relaxed max-w-xs italic text-[--text-muted] space-y-2 px-2 text-center h-28 overflow-y-auto custom-scroll mb-2 border-t border-b border-[--accent-soft]/40 py-1.5">
+                            <p>
+                                "Selamat menginjak usia 19 tahun, ya. Rasanya baru kemarin kita ketawa-tawa random dengerin cerita satu sama lain, dan sekarang kamu udah melangkah ke fase kedewasaan yang baru. Tahun yang baru, petualangan yang baru, tapi dengan orang yang masih sama setianya di sampingmu."
+                            </p>
+                            <p>
+                                "Aku cuma mau bilang terima kasih banyak. Terima kasih sudah menjadi sosok yang selalu sabar, penuh tawa, dan selalu mengerti aku. Di tengah duniaku yang kadang terasa bising dan berantakan, kehadiran kamu itu rasanya kayak tempat teduh yang selalu bikin aku tenang dan bersyukur bisa memiliki kamu."
+                            </p>
+                            <p>
+                                "Di umur yang ke-19 ini, aku berharap kamu nggak pernah ragu sama dirimu sendiri. Kamu itu hebat, tulus, dan sangat berharga. Semoga langkah-langkahmu ke depan selalu dipermudah, mimpimu perlahan didekatkan, dan yang terpenting, semoga senyum di wajah manis kamu itu nggak pernah hilang."
+                            </p>
+                            <p>
+                                "Apapun yang terjadi nanti, jangan pernah merasa sendirian, ya. Di setiap jalan yang akan kamu tempuh, aku bakal selalu ada di sini—siap jadi pendukung nomor satumu, siap jadi tempat bersandar saat kamu lelah, dan siap jadi orang pertama yang bikin kamu tertawa lagi."
+                            </p>
+                            <p class="font-serif font-semibold text-[--text-main] mt-1 text-[11px]">
+                                "Mari kita buat lebih banyak kenangan konyol, perjalanan seru, dan momen-momen manis bareng-bareng lagi ke depannya. I love you, now and always."
+                            </p>
+                        </div>
+                        <p class="text-[8px] uppercase tracking-widest opacity-70 text-[--text-muted] flex-shrink-0">With all my love, pacarmu</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tombol navigasi bawah (Berada tetap di dalam wadah kaca) -->
+            <footer id="app-footer" class="mt-4 flex justify-center hidden flex-shrink-0">
+                <button onclick="nextSlide()" id="nextBtn" class="btn-next w-full max-w-xs py-2 px-8 text-[11px] uppercase font-bold rounded-full shadow-sm">
+                    Buka Cerita
+                </button>
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        const CONFIG = {
+            passcode: "2706",
+            fotoSlide4: "https://i.imgur.com/NoIA6Jz.jpeg",
+            fotoSlide9: "https://i.imgur.com/x4m47Oz.jpeg",
+            fotoMomenJalan: "https://i.imgur.com/cLE2Snn.jpeg",
+            fotoMomenSelfie: "https://i.imgur.com/G6ddtSq.jpeg"
+        };
+
+        let currentSlide = 1;
+        const totalSlides = 9;
+        let charts = {};
+        const correctPin = CONFIG.passcode;
+        let moodSelected = false;
+        
+        const viewedMoments = { jalan: false, selfie: false };
+
+        function handleImageError(img) {
+            if (img.id === "momentModalImg") {
+                img.classList.add('hidden');
+                const fallback = document.getElementById('momentModalFallback');
+                if (fallback) {
+                    fallback.classList.remove('hidden');
+                    const titleText = document.getElementById('momentModalTitle').innerText;
+                    const emojiSpan = document.getElementById('fallbackEmoji');
+                    if (emojiSpan) emojiSpan.innerText = titleText.includes("🛍️") ? "🛍️" : "📸";
+                }
+            } else {
+                const parent = img.parentElement;
+                if (parent) {
+                    const fallback = document.createElement('div');
+                    fallback.className = `w-full h-full min-h-[96px] bg-[#f5e6e8]/70 border border-dashed border-[#dfb1b1] rounded-sm flex flex-col items-center justify-center p-2 text-center`;
+                    fallback.innerHTML = `<span class="text-xl animate-pulse">💖</span><p class="text-[8px] font-serif italic text-[#c07a7a] font-medium leading-none mt-1">Foto Kita ✨</p>`;
+                    parent.replaceChild(fallback, img);
+                }
+            }
+        }
+
+        const messages = {
+            senang: "Hari ini aku senenggg banget karena ini hari lahir kamu! Makasih ya udah lahir ke dunia ini dan jadi pacar terbaikku. Semoga hari ini penuh tawa, dan senyum manis kamu nggak hilang sepanjang hari. Selamat ulang tahun yang ke-19, Sayang! 🎉",
+            sedih: "Sebenernya agak sedih karena waktu cepet banget berlalu, rasanya baru kemarin kita kenal eh sekarang kamu udah 19 tahun aja. Tapi kesedihan itu hilang karena aku tahu aku bisa terus di sampingmu melihatmu tumbuh dewasa. Selamat ulang tahun ya, jangan pernah merasa sendirian karena aku selalu ada untukmu. 🥺❤️",
+            marah: "Sebel banget! Kamu kok bisa-biasanya sih makin hari makin bikin aku sayang? Terus kenapa cepat banget gedenya, sekarang udah 19 tahun! Pokoknya hari ini kamu harus nurut sama aku, nggak boleh ngambek balik, dan wajib bahagia titik! Happy birthday, pacar kesayanganku! 😤❤️",
+        };
+
+        const secretLetters = {
+            1: { title: "Kenangan Pertama Kita", body: "Inget gak sih waktu awal-awal kita ketemu di tempat itu? Momen yang paling nempel di ingatan aku adalah pas aku pinjem motor kamu buat rolling bareng dan nyari foto-foto estetik di sana. Dari sekadar pinjem motor hari itu, ternyata malah berlanjut jadi perjalanan panjang kita sampai sejauh ini. Lucu banget ya kalau diinget-inget lagi!" },
+            2: { title: "Hal Kecil Terfavorit", body: "Hal yang paling bikin aku sayang dan gak pernah bosen sama kamu adalah semua tingkah aneh dan kelakuan random kamu yang ajaib itu. Kadang aku suka heran sendiri kok bisa ada orang seunik kamu, tapi justru tingkah konyol dan anehmu itu yang selalu sukses bikin aku ketawa lepas dan bikin duniaku jauh lebih seru." },
+            3: { title: "Harapan Masa Depan Kita", body: "Di usiamu yang ke-19 ini, salah satu harapanku yang paling tulus buat kamu adalah semoga kamu bisa cepet belajar berpikir lebih dewasa dalam menghadapi segala hal. Langkah menuju kedewasaan emang gak mudah, tapi tenang aja, aku bakal selalu ada di sampingmu buat nemenin kamu tumbuh dan belajar bareng-bareng." }
+        };
+
+        const momentDetails = {
+            jalan: { title: "Cerita Jalan-Jalan Kita 🛍️", body: "Inget kan pas kita lagi muter-muter keliling, nyari jajanan kecil, terus foto-foto konyol di depan toko mainan kayak anak kecil? Keliling berdua sama kamu selalu jadi waktu favorit aku. Nggak peduli seberapa jauh jalannya atau seberapa lelahnya, yang penting bahagianya dapet bareng kamu!" },
+            selfie: { title: "Cerita di Balik Mirror Selfie 📸", body: "Foto yang satu ini bener-bener juara absurdnya! Ekspresi kamu yang gemesin ditambah caraku nahan tawa sambil megang HP selalu sukses bikin aku senyum-senyum sendiri pas buka galeri. Ini bukti kalau kita gak perlu jaim sama sekali kalau lagi berdua!" }
+        };
+
+        function openMoment(type) {
+            setTimeout(() => {
+                const modal = document.getElementById('momentModal');
+                document.getElementById('momentModalTitle').innerText = momentDetails[type].title;
+                document.getElementById('momentModalBody').innerText = `"${momentDetails[type].body}"`;
+                const img = document.getElementById('momentModalImg');
+                if (img) {
+                    img.classList.remove('hidden');
+                    img.src = (type === 'jalan') ? CONFIG.fotoMomenJalan : CONFIG.fotoMomenSelfie;
+                }
+                modal.classList.remove('hidden', 'pointer-events-none');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0', 'scale-95');
+                    modal.classList.add('opacity-100', 'scale-100');
+                }, 15);
+                createExplosion();
+                viewedMoments[type] = true;
+                const card = document.getElementById(`moment-${type}`);
+                const badge = document.getElementById(`badge-${type}`);
+                if (card) card.classList.add('border-[--primary-pastel]', 'bg-[#fff9f9]');
+                if (badge) badge.classList.remove('hidden');
+                checkMomentsCompletion();
+            }, 150);
+        }
+
+        function closeMoment() {
+            const modal = document.getElementById('momentModal');
+            modal.classList.remove('opacity-100', 'scale-100');
+            modal.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => modal.classList.add('hidden', 'pointer-events-none'), 300);
+        }
+
+        function checkMomentsCompletion() {
+            if (viewedMoments.jalan && viewedMoments.selfie) {
+                const btn = document.getElementById('nextBtn');
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.innerText = "Lanjutkan";
+            }
+        }
+
+        const pinInputs = document.querySelectorAll('.pin-input');
+        const lockError = document.getElementById('lock-error');
+        const pinWrapper = document.getElementById('pin-wrapper');
+
+        pinInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (input.value.length === 1 && index < pinInputs.length - 1) pinInputs[index + 1].focus();
+                checkAndVerifyPin();
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === "Backspace" && input.value.length === 0 && index > 0) pinInputs[index - 1].focus();
+            });
+        });
+
+        function checkAndVerifyPin() {
+            let enteredPin = "";
+            pinInputs.forEach(input => enteredPin += input.value);
+            if (enteredPin.length === 4) {
+                if (enteredPin === correctPin) {
+                    lockError.classList.add('opacity-0');
+                    createExplosion();
+                    unlockApp();
+                } else {
+                    pinWrapper.classList.add('shake-animation');
+                    lockError.classList.remove('opacity-0');
+                    setTimeout(() => {
+                        pinWrapper.classList.remove('shake-animation');
+                        pinInputs.forEach(input => input.value = "");
+                        pinInputs[0].focus();
+                    }, 500);
+                }
+            }
+        }
+
+        function unlockApp() {
+            document.getElementById('slide-1').classList.remove('active');
+            document.getElementById('app-footer').classList.remove('hidden');
+            currentSlide = 2;
+            showSlide(currentSlide);
+        }
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            const activeSlide = document.getElementById(`slide-${n}`);
+            activeSlide.classList.add('active');
+
+            const btn = document.getElementById('nextBtn');
+            if (n === 2) btn.innerText = "Buka Cerita";
+            else if (n === totalSlides) {
+                btn.innerText = "Selamanya ❤️";
+                btn.style.opacity = "0.85";
+                btn.disabled = true;
+            } else btn.innerText = "Lanjutkan";
+
+            if (n === 5) {
+                btn.disabled = !moodSelected;
+                btn.style.opacity = moodSelected ? "1" : "0.5";
+                btn.innerText = moodSelected ? "Lanjutkan" : "Pilih Mood Dulu";
+            } else if (n === 6) {
+                const allMomentsViewed = viewedMoments.jalan && viewedMoments.selfie;
+                btn.disabled = !allMomentsViewed;
+                btn.style.opacity = allMomentsViewed ? "1" : "0.5";
+                btn.innerText = allMomentsViewed ? "Lanjutkan" : "Ketuk Semua Momen";
+            } else if (n !== totalSlides) {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+            }
+            if (n === 3 && !charts.milestone) initMilestoneChart();
+            if (n === 7 && !charts.radar) initRadarChart();
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                currentSlide++;
+                showSlide(currentSlide);
+                createExplosion();
+            }
+        }
+
+        function setMood(mood, element) {
+            moodSelected = true;
+            document.getElementById('dynamicMessage').innerText = `"${messages[mood]}"`;
+            document.querySelectorAll('#slide-5 button').forEach(btn => {
+                btn.classList.remove('bg-[--primary-pastel]', 'text-white');
+                btn.classList.add('bg-white', 'text-[--text-main]');
+            });
+            element.classList.remove('bg-white', 'text-[--text-main]');
+            element.classList.add('bg-[--primary-pastel]', 'text-white');
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.disabled = false;
+            nextBtn.style.opacity = "1";
+            nextBtn.innerText = "Lanjutkan";
+            createExplosion();
+        }
+
+        function openLetter(id) {
+            document.querySelectorAll('.letter-card').forEach(card => card.classList.remove('active-card'));
+            document.getElementById(`letter-${id}`).classList.add('active-card');
+            const letter = secretLetters[id];
+            const displayBox = document.getElementById('letterDisplay');
+            document.getElementById('letterDisplayTitle').innerText = letter.title;
+            document.getElementById('letterDisplayBody').innerText = `"${letter.body}"`;
+            displayBox.classList.remove('hidden');
+            createExplosion();
+        }
+
+        function initMilestoneChart() {
+            const ctx = document.getElementById('milestoneChart').getContext('2d');
+            charts.milestone = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['Tahun', 'Bulan', 'Minggu', 'Hari (x10)'], datasets: [{ data: [19, 228, 990, 694], backgroundColor: '#dfb1b1', borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false }, ticks: { color: '#8c7e7c', font: { family: 'Plus Jakarta Sans', size: 10 } } } } }
+            });
+        }
+
+        function initRadarChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            charts.radar = new Chart(ctx, {
+                type: 'radar',
+                data: { labels: ['Tawa & Canda', 'Dukungan', 'Petualangan', 'Deep Talk', 'Saling Percaya'], datasets: [{ data: [98, 92, 85, 90, 95], backgroundColor: 'rgba(223, 177, 177, 0.25)', borderColor: '#cf9b9b', pointBackgroundColor: '#cf9b9b', pointBorderColor: '#fff', pointHoverBackgroundColor: '#fff', pointHoverBorderColor: '#cf9b9b' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { r: { angleLines: { display: false }, suggestedMin: 0, suggestedMax: 100, ticks: { display: false }, pointLabels: { color: '#5a4f4d', font: { family: 'Plus Jakarta Sans', size: 9 } } } } }
+            });
+        }
+
+        const canvas = document.getElementById('effect-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const maxParticles = 95;
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(isBurst = false, customX = null, customY = null, typeForce = null) { this.reset(isBurst, customX, customY, typeForce); }
+            reset(isBurst, customX = null, customY = null, typeForce = null) {
+                this.x = customX !== null ? customX : Math.random() * canvas.width;
+                this.y = customY !== null ? customY : (isBurst ? canvas.height + 20 : Math.random() * -canvas.height);
+                this.size = Math.random() * 7 + 4;
+                this.speedY = Math.random() * 1.2 + 0.6;
+                this.speedX = Math.random() * 1.0 - 0.5;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = Math.random() * 0.02 - 0.01;
+                this.opacity = Math.random() * 0.35 + 0.25;
+                this.type = typeForce ? typeForce : (Math.random() > 0.20 ? 'petal' : 'heart');
+                if (this.type === 'sparkle') {
+                    this.size = Math.random() * 4 + 2;
+                    this.speedY = -(Math.random() * 2.5 + 1.0);
+                    this.speedX = Math.random() * 3.0 - 1.5;
+                    this.colorPrefix = 'rgba(239, 180, 180, ';
+                    this.opacity = 0.9;
+                } else {
+                    const colors = ['rgba(244, 229, 228, ', 'rgba(235, 199, 199, ', 'rgba(223, 177, 177, ', 'rgba(255, 182, 193, ', 'rgba(255, 240, 245, '];
+                    this.colorPrefix = (this.type === 'petal') ? colors[Math.floor(Math.random() * colors.length)] : 'rgba(223, 155, 155, ';
+                }
+                if (isBurst && this.type !== 'sparkle') { this.x = canvas.width / 2 + (Math.random() * 160 - 80); this.y = canvas.height - 40; this.speedY = -(Math.random() * 4.0 + 2.5); this.speedX = Math.random() * 6 - 3; }
+            }
+            update() {
+                if (this.type === 'sparkle') { this.x += this.speedX; this.y += this.speedY; this.opacity -= 0.015; } 
+                else { this.x += this.speedX + Math.sin(this.y / 40) * 0.25; this.y += this.speedY; this.rotation += this.rotationSpeed; }
+                if (this.type !== 'sparkle' && (this.y > canvas.height + 20 || this.x < -20 || this.x > canvas.width + 20)) this.reset(false);
+            }
+            draw() {
+                if (this.type === 'sparkle' && this.opacity <= 0) return;
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation); ctx.fillStyle = `${this.colorPrefix}${this.opacity})`; ctx.globalAlpha = this.opacity;
+                if (this.type === 'petal') { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(this.size / 2, -this.size / 2, this.size, 0); ctx.quadraticCurveTo(this.size / 2, this.size / 2, 0, 0); ctx.closePath(); ctx.fill(); }
+                else if (this.type === 'sparkle') { ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.lineTo(0, -this.size); ctx.lineTo(this.size * 0.3, -this.size * 0.3); ctx.rotate(Math.PI / 2); } ctx.closePath(); ctx.fill(); }
+                else { ctx.beginPath(); ctx.moveTo(0, 0); const topY = -this.size / 2; ctx.bezierCurveTo(-this.size/2, topY, -this.size, 0, 0, this.size * 0.95); ctx.bezierCurveTo(this.size, 0, this.size/2, topY, 0, 0); ctx.closePath(); ctx.fill(); }
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < maxParticles; i++) particles.push(new Particle());
+
+        function createExplosion() {
+            for (let i = 0; i < 24; i++) particles.push(new Particle(true));
+            if (particles.length > 180) particles.splice(0, particles.length - 180);
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            for (let i = 0; i < 12; i++) particles.push(new Particle(false, e.clientX, e.clientY, 'sparkle'));
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, idx) => { p.update(); p.draw(); if (p.type === 'sparkle' && p.opacity <= 0) particles.splice(idx, 1); });
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = () => {
+            const img4 = document.getElementById('fotoSlide4');
+            const img9 = document.getElementById('fotoSlide9');
+            if (img4) img4.src = CONFIG.fotoSlide4;
+            if (img9) img9.src = CONFIG.fotoSlide9;
+            animate();
+            setTimeout(() => { if(pinInputs[0]) pinInputs[0].focus(); }, 300);
+        };
+    </script>
+</body>
+</html>
